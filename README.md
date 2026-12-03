@@ -9,7 +9,8 @@ Securely pair your phone to your Windows PC over Wi-Fi and use it as a remote **
    ```powershell
    python run.py
    ```
-   (Or double-click `start.bat`.)
+   (Or double-click `start.bat`, or double-click `start_tray.bat` / run `pythonw run.py --tray` to run silently minimized to the Windows system tray.)
+   - You can also toggle **Start with Windows (Tray)** in the Host Control Panel or tray right-click menu so PocketDesk is always running whenever you log in.
 3. Your PC browser opens the **Host Control Panel** at `http://127.0.0.1:8444` (and a QR code also prints in the terminal).
 4. Scan the QR code with your phone's camera (or open `https://<your-pc-ip>:8443` and enter the 6-digit code).
 5. On the first visit, accept the local self-signed HTTPS certificate prompt in your phone's browser.

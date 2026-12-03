@@ -834,6 +834,9 @@
       e.preventDefault();
       const mod = btn.dataset.mod;
       if (activeMods.has(mod)) {
+        if (mod === "win" && activeMods.size === 1) {
+          sendJson({ type: "key", key: "win", modifiers: [], action: "tap" });
+        }
         activeMods.delete(mod);
         btn.classList.remove("active");
       } else {

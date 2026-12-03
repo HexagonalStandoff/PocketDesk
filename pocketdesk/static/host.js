@@ -13,6 +13,7 @@
   const rotatePinBtn = $("rotatePinBtn");
   const revokeAllBtn = $("revokeAllBtn");
   const viewOnlyToggle = $("viewOnlyToggle");
+  const autostartToggle = $("autostartToggle");
   const deviceList = $("deviceList");
   const monitorTags = $("monitorTags");
   const fingerprintVal = $("fingerprintVal");
@@ -94,6 +95,7 @@
 
     fingerprintVal.textContent = s.fingerprint || "--";
     viewOnlyToggle.checked = Boolean(s.view_only);
+    if (autostartToggle) autostartToggle.checked = Boolean(s.autostart);
 
     // Tailscale status
     const ts = s.tailscale || {};
@@ -205,6 +207,11 @@
   viewOnlyToggle.addEventListener("change", () => {
     sendAction({ action: "set_view_only", enabled: viewOnlyToggle.checked });
   });
+  if (autostartToggle) {
+    autostartToggle.addEventListener("change", () => {
+      sendAction({ action: "set_autostart", enabled: autostartToggle.checked });
+    });
+  }
   scopeTabs.querySelectorAll("button").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (btn.disabled) return;

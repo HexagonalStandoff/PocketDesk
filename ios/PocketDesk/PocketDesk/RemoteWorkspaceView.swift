@@ -230,6 +230,9 @@ struct RemoteWorkspaceView: View {
                     ForEach(["ctrl", "alt", "shift", "win"], id: \.self) { mod in
                         Button(mod.capitalized) {
                             if activeMods.contains(mod) {
+                                if mod == "win" && activeMods.count == 1 {
+                                    client.sendKey("win")
+                                }
                                 activeMods.remove(mod)
                             } else {
                                 activeMods.insert(mod)
@@ -248,6 +251,7 @@ struct RemoteWorkspaceView: View {
                     Divider().frame(height: 18)
 
                     ForEach([
+                        ("⊞ Start", "win"),
                         ("Esc", "Escape"),
                         ("Tab", "Tab"),
                         ("←", "ArrowLeft"),

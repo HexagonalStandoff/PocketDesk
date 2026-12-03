@@ -24,6 +24,7 @@ from .input_win import WindowsInputController
 from .qrcode_gen import qr_to_svg
 from .remote_net import CloudflareTunnelManager, TailscaleInfo, discover_tailscale
 from .security import SecurityManager, build_ssl_context, ensure_tls_certificate
+from .tray import is_autostart_enabled, set_autostart_enabled
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -260,6 +261,7 @@ class PocketDeskServer:
             "tunnel": self.tunnel.get_state(),
             "fingerprint": self.fingerprint,
             "view_only": self.view_only,
+            "autostart": is_autostart_enabled(),
             "monitors": self.capturer.list_monitors(),
             "devices": devices,
             "active_count": len(self._sessions),
@@ -688,6 +690,8 @@ class PocketDeskServer:
                     elif action == "set_view_only":
                         self.view_only = bool(msg.get("enabled", False))
                         await self._broadcast_phone_state()
+                    elif action == "set_autostart":
+                        set_autostart_enabled(bool(msg.get("enabled", False)))
                     elif action == "start_tunnel":
                         await asyncio.to_thread(self.tunnel.start, self.config.remote_port)
                         await self._broadcast_phone_state()

@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import os
 import sys
 import webbrowser
 
 from .config import Config
 from .qrcode_gen import qr_to_terminal
 from .server import PocketDeskServer
+from .tray import PocketDeskTray
 
 
 def _print_banner(server: PocketDeskServer) -> None:
@@ -39,8 +41,8 @@ def _print_banner(server: PocketDeskServer) -> None:
     print("=" * 58 + "\n")
 
 
-async def _run(enable_tunnel: bool = False) -> None:
-    if hasattr(sys.stdout, "reconfigure"):
+async def _run(enable_tunnel: bool = False, tray_mode: bool = False) -> None:
+    if sys.stdout is not None and hasattr(sys.stdout, "reconfigure"):
         try:
             sys.stdout.reconfigure(encoding="utf-8")
         except Exception:
@@ -49,9 +51,28 @@ async def _run(enable_tunnel: bool = False) -> None:
     config = Config()
     if enable_tunnel:
         config.enable_tunnel = True
+    if tray_mode:
+        config.open_browser = False
+
     server = PocketDeskServer(config)
-    await server.start()
-    _print_banner(server)
+    try:
+        await server.start()
+    except OSError as exc:
+        # If another PocketDesk instance is already running, open its Host Dashboard cleanly
+        if getattr(exc, "winerror", None) == 10048 or exc.errno in (98, 10048):
+            try:
+                webbrowser.open(server.host_ui_url())
+            except Exception:
+                pass
+            return
+        raise
+
+    tray: PocketDeskTray | None = None
+    if tray_mode:
+        tray = PocketDeskTray(server, asyncio.get_running_loop())
+        tray.start()
+    elif sys.stdout is not None:
+        _print_banner(server)
 
     if config.open_browser:
         try:
@@ -65,6 +86,8 @@ async def _run(enable_tunnel: bool = False) -> None:
     except (asyncio.CancelledError, KeyboardInterrupt):
         pass
     finally:
+        if tray is not None:
+            tray.stop()
         await server.stop()
 
 
@@ -75,11 +98,18 @@ def main() -> None:
         action="store_true",
         help="Start a Cloudflare Quick Tunnel for zero-VPN access from anywhere",
     )
+    parser.add_argument(
+        "--tray",
+        action="store_true",
+        help="Start minimized to the Windows system tray without opening a browser tab",
+    )
     args, _ = parser.parse_known_args()
+    use_tray = args.tray or os.environ.get("POCKETDESK_TRAY", "0") == "1"
     try:
-        asyncio.run(_run(enable_tunnel=args.tunnel))
+        asyncio.run(_run(enable_tunnel=args.tunnel, tray_mode=use_tray))
     except KeyboardInterrupt:
-        print("\nPocketDesk stopped.")
+        if sys.stdout is not None:
+            print("\nPocketDesk stopped.")
 
 
 if __name__ == "__main__":
