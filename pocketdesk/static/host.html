@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <title>PocketDesk — Host Control</title>
+  <link rel="stylesheet" href="/host.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="header">
+      <div class="brand">
+        <img src="/icon.svg" alt="" class="logo" />
+        <div>
+          <h1>PocketDesk</h1>
+          <p class="sub">LocalHost Control Panel</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span class="pill-tls">
+          <span class="dot good"></span>
+          HTTPS + WSS Encrypted
+        </span>
+        <label class="switch-wrap" title="Pause all remote mouse and keyboard input">
+          <input id="viewOnlyToggle" type="checkbox" />
+          <span>View-only mode</span>
+        </label>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Pairing Card -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Pair a Phone</h2>
+          <button id="rotatePinBtn" class="ghost-btn" type="button">New Code</button>
+        </div>
+
+        <div id="scopeTabs" class="scope-tabs hidden">
+          <button data-kind="lan" class="active" type="button">Local Wi-Fi</button>
+          <button data-kind="tailscale" type="button">Tailscale</button>
+          <button data-kind="tunnel" type="button">Tunnel</button>
+        </div>
+
+        <div class="qr-wrap" id="qrBox" aria-label="QR Code"></div>
+
+        <div class="pin-block">
+          <div class="pin-row">
+            <span id="pinDisplay" class="pin-code">--- ---</span>
+            <span id="pinTimer" class="pin-timer">120s</span>
+          </div>
+          <div class="progress-track">
+            <div id="pinProgress" class="progress-fill"></div>
+          </div>
+          <p id="lockWarning" class="warn-msg hidden"></p>
+        </div>
+
+        <div class="url-block">
+          <span class="label">Open on your phone (same Wi-Fi)</span>
+          <div class="url-row">
+            <code id="phoneUrlText">--</code>
+            <button id="copyUrlBtn" class="ghost-btn" type="button">Copy</button>
+          </div>
+          <p class="note">First visit shows a local TLS certificate prompt — tap Proceed / Visit Website once.</p>
+        </div>
+      </section>
+
+      <!-- Devices & Status Card -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Paired Devices</h2>
+          <button id="revokeAllBtn" class="ghost-btn danger hidden" type="button">Revoke All</button>
+        </div>
+
+        <div id="deviceList" class="device-list">
+          <p class="empty">No phones paired yet. Scan the QR code or open the URL on your phone.</p>
+        </div>
+
+        <div class="meta-section">
+          <span class="label">Anywhere Access (Outside Home Wi-Fi)</span>
+          <div class="remote-box">
+            <div class="remote-row">
+              <div>
+                <div class="remote-title">Tailscale Private VPN</div>
+                <div id="tsStatusText" class="remote-sub">Checking…</div>
+              </div>
+              <span id="tsBadge" class="badge-offline">--</span>
+            </div>
+            <div class="remote-row">
+              <div>
+                <div class="remote-title">Public Quick Tunnel</div>
+                <div id="tunnelStatusText" class="remote-sub">Zero-VPN HTTPS access</div>
+              </div>
+              <button id="tunnelToggleBtn" class="ghost-btn" type="button">Enable</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="meta-section">
+          <span class="label">Available Displays</span>
+          <div id="monitorTags" class="tags"></div>
+        </div>
+
+        <div class="meta-section">
+          <span class="label">TLS Certificate SHA-256</span>
+          <code id="fingerprintVal" class="fp">--</code>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="/host.js"></script>
+</body>
+</html>

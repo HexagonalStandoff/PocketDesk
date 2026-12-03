@@ -1,0 +1,24 @@
+name: PocketDesk
+options:
+  bundleIdPrefix: com.pocketdesk
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    PRODUCT_BUNDLE_IDENTIFIER: com.pocketdesk.ios
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  PocketDesk:
+    type: application
+    platform: iOS
+    sources:
+      - PocketDesk
+    info:
+      path: PocketDesk/Info.plist
+    settings:
+      base:
+        INFOPLIST_FILE: PocketDesk/Info.plist
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO

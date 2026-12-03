@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <title>PocketDesk</title>
+  <link rel="stylesheet" href="/phone.css" />
+</head>
+<body>
+  <!-- Pairing View -->
+  <main id="pairView" class="pair-view">
+    <section class="pair-card">
+      <div class="brand-row">
+        <img src="/icon.svg" alt="" class="brand-icon" />
+        <div>
+          <h1>PocketDesk</h1>
+          <p class="subtitle">Encrypted remote display &amp; input</p>
+        </div>
+      </div>
+
+      <div id="connStatus" class="status-pill">
+        <span class="dot"></span>
+        <span id="connStatusText">Connecting…</span>
+      </div>
+
+      <form id="pairForm" class="pair-form" autocomplete="off">
+        <label class="field-label" for="pinInput">6-digit pairing code</label>
+        <input
+          id="pinInput"
+          class="pin-input"
+          type="text"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          maxlength="6"
+          placeholder="••••••"
+          autocomplete="one-time-code"
+          required
+        />
+
+        <label class="field-label" for="deviceNameInput">Device name</label>
+        <input
+          id="deviceNameInput"
+          class="text-input"
+          type="text"
+          maxlength="40"
+          placeholder="My Phone"
+        />
+
+        <p id="pairError" class="error-msg hidden" role="alert"></p>
+
+        <button id="pairBtn" class="primary-btn" type="submit">Pair &amp; Connect</button>
+      </form>
+
+      <p class="hint-text">Enter the code shown on your computer or scan its QR code.</p>
+    </section>
+  </main>
+
+  <!-- Remote Workspace View -->
+  <main id="deskView" class="desk-view hidden">
+    <!-- Minimal Top Bar -->
+    <header id="topBar" class="top-bar">
+      <div class="bar-left">
+        <span id="liveDot" class="dot online"></span>
+        <span id="latencyBadge" class="metric">-- ms</span>
+        <span id="viewOnlyBadge" class="badge-warn hidden">View Only</span>
+      </div>
+
+      <div class="mode-switch" role="tablist" aria-label="Input Mode">
+        <button class="mode-btn" data-mode="touch" role="tab" aria-selected="false">Touch</button>
+        <button class="mode-btn active" data-mode="pad" role="tab" aria-selected="true">Pad</button>
+        <button class="mode-btn" data-mode="view" role="tab" aria-selected="false">View</button>
+      </div>
+
+      <div class="bar-right">
+        <button id="kbdToggleBtn" class="icon-btn" title="Keyboard" aria-label="Toggle Keyboard">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="2.5"/>
+            <path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M8 16h8"/>
+          </svg>
+        </button>
+        <button id="settingsBtn" class="icon-btn" title="Settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+            <circle cx="5" cy="12" r="1.5" fill="currentColor"/>
+            <circle cx="19" cy="12" r="1.5" fill="currentColor"/>
+          </svg>
+        </button>
+        <button id="hideBarBtn" class="icon-btn" title="Minimize bar" aria-label="Minimize bar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 15l-6-6-6 6"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <button id="showBarPill" class="floating-pill hidden" aria-label="Show controls">
+      <span class="dot online"></span>
+      <span>Controls</span>
+    </button>
+
+    <!-- Monitor Viewport -->
+    <section id="screenStage" class="screen-stage">
+      <canvas id="screenCanvas"></canvas>
+      <div id="tapRipple" class="tap-ripple hidden"></div>
+      <div id="emptyOverlay" class="empty-overlay">Waiting for display…</div>
+    </section>
+
+    <!-- Ergonomic Trackpad (Pad mode) -->
+    <section id="trackpadArea" class="trackpad-area">
+      <div id="trackpadSurface" class="trackpad-surface">
+        <span class="pad-hint">Drag to move · Tap click · Two-finger scroll / right-click</span>
+      </div>
+      <div class="pad-buttons">
+        <button id="leftClickBtn" class="pad-btn" type="button">Left Click</button>
+        <button id="rightClickBtn" class="pad-btn" type="button">Right Click</button>
+      </div>
+    </section>
+
+    <!-- Keyboard Bar & Hidden IME Input -->
+    <section id="kbdDrawer" class="kbd-drawer hidden">
+      <div class="key-strip">
+        <button class="key-pill mod" data-mod="ctrl">Ctrl</button>
+        <button class="key-pill mod" data-mod="alt">Alt</button>
+        <button class="key-pill mod" data-mod="shift">Shift</button>
+        <button class="key-pill mod" data-mod="win">Win</button>
+        <span class="key-sep"></span>
+        <button class="key-pill" data-key="Escape">Esc</button>
+        <button class="key-pill" data-key="Tab">Tab</button>
+        <button class="key-pill" data-key="ArrowLeft">←</button>
+        <button class="key-pill" data-key="ArrowDown">↓</button>
+        <button class="key-pill" data-key="ArrowUp">↑</button>
+        <button class="key-pill" data-key="ArrowRight">→</button>
+        <button class="key-pill" data-key="Delete">Del</button>
+        <button class="key-pill" data-key="Enter">Enter</button>
+      </div>
+      <div class="ime-row">
+        <input
+          id="imeInput"
+          class="ime-input"
+          type="text"
+          autocapitalize="off"
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+          placeholder="Type here…"
+        />
+        <button id="closeKbdBtn" class="key-pill" type="button">Done</button>
+      </div>
+    </section>
+
+    <!-- Settings Sheet -->
+    <div id="settingsBackdrop" class="sheet-backdrop hidden">
+      <section class="settings-sheet" role="dialog" aria-label="Settings">
+        <div class="sheet-header">
+          <h2>Display &amp; Input</h2>
+          <button id="closeSettingsBtn" class="icon-btn" aria-label="Close">✕</button>
+        </div>
+
+        <div class="setting-group">
+          <label class="field-label" for="monitorSelect">Monitor</label>
+          <select id="monitorSelect" class="select-input"></select>
+        </div>
+
+        <div class="setting-group">
+          <label class="field-label">Stream Quality</label>
+          <div class="segmented" id="presetSwitch">
+            <button data-preset="smooth">Smooth</button>
+            <button data-preset="balanced" class="active">Balanced</button>
+            <button data-preset="sharp">Sharp</button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <div class="row-between">
+            <label class="field-label" for="sensSlider">Trackpad sensitivity</label>
+            <span id="sensVal" class="metric">1.4×</span>
+          </div>
+          <input id="sensSlider" type="range" min="0.6" max="2.8" step="0.1" value="1.4" />
+        </div>
+
+        <div class="setting-row">
+          <span>Keep screen awake</span>
+          <input id="wakeLockToggle" type="checkbox" class="toggle" checked />
+        </div>
+
+        <div class="setting-row">
+          <span>Fullscreen</span>
+          <button id="fullscreenBtn" class="secondary-btn" type="button">Toggle</button>
+        </div>
+
+        <div class="fingerprint-box">
+          <span class="field-label">Reachable Endpoints</span>
+          <div id="endpointsList" class="endpoints-list"></div>
+        </div>
+
+        <div class="fingerprint-box">
+          <span class="field-label">Host TLS SHA-256</span>
+          <code id="fingerprintText">--</code>
+        </div>
+
+        <button id="unpairBtn" class="danger-btn" type="button">Unpair this phone</button>
+      </section>
+    </div>
+  </main>
+
+  <script src="/phone.js"></script>
+</body>
+</html>
