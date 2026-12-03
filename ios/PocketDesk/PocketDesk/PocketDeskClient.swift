@@ -319,14 +319,14 @@ final class PocketDeskClient: ObservableObject {
                     guard let self else { return }
                     switch message {
                     case .string(let text):
-                        await self.handleJSONString(text)
+                        self.handleJSONString(text)
                     case .data(let data):
-                        await self.handleBinaryFrame(data)
+                        self.handleBinaryFrame(data)
                     @unknown default:
                         break
                     }
                 } catch {
-                    await self?.handleSocketError(error)
+                    self?.handleSocketError(error)
                     break
                 }
             }

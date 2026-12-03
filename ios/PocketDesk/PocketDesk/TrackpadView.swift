@@ -144,8 +144,9 @@ struct HiddenKeyField: UIViewRepresentable {
         tf.returnKeyType = .default
         tf.text = " "
         tf.delegate = context.coordinator
+        let coordinator = context.coordinator
         tf.onBackspaceEmpty = {
-            parent.onBackspace()
+            coordinator.parent.onBackspace()
         }
         return tf
     }
