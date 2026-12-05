@@ -37,6 +37,7 @@ private final class PinningSessionDelegate: NSObject, URLSessionDelegate, URLSes
     var lastSeenFingerprint: String = ""
     var onOpen: (() -> Void)?
     var onClose: ((Int, String) -> Void)?
+    var onFail: ((Error) -> Void)?
 
     func urlSession(
         _ session: URLSession,
@@ -102,6 +103,14 @@ private final class PinningSessionDelegate: NSObject, URLSessionDelegate, URLSes
     ) {
         let msg = reason.flatMap { String(data: $0, encoding: .utf8) } ?? ""
         onClose?(closeCode.rawValue, msg)
+    }
+
+    // Connection-level failures (DNS, TLS, refused, timed out) never reach didCloseWith;
+    // surface them right away instead of silently waiting for the handshake timeout.
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        if let error {
+            onFail?(error)
+        }
     }
 }
 
@@ -190,11 +199,12 @@ final class PocketDeskClient: ObservableObject {
             if Task.isCancelled { return }
             statusText = "Connecting (\(ep.label))…"
             activeEndpointLabel = ep.label
+            // LAN answers fast; Tailscale (possibly via a DERP relay) and tunnels need longer.
             let connected = await openWebSocket(
                 baseURL: ep.url,
                 expectedFingerprint: profile.certFingerprint,
                 allowSelfSigned: false,
-                timeoutSeconds: 2.5
+                timeoutSeconds: ep.kind == "lan" ? 3.0 : 10.0
             )
             if connected {
                 return
@@ -215,7 +225,7 @@ final class PocketDeskClient: ObservableObject {
         baseURL: String,
         expectedFingerprint: String?,
         allowSelfSigned: Bool,
-        timeoutSeconds: Double = 6.0
+        timeoutSeconds: Double = 15.0
     ) async -> Bool {
         disconnectSocketOnly()
 
@@ -231,13 +241,18 @@ final class PocketDeskClient: ObservableObject {
         self.delegate = del
 
         let cfg = URLSessionConfiguration.default
-        cfg.timeoutIntervalForRequest = timeoutSeconds
+        // For WebSocket tasks this is an idle-read timeout for the whole socket lifetime, so it
+        // must stay well above the gap between server messages. The handshake deadline is
+        // enforced separately below with `timeoutSeconds`.
+        cfg.timeoutIntervalForRequest = 60
+        cfg.waitsForConnectivity = false
         let sess = URLSession(configuration: cfg, delegate: del, delegateQueue: nil)
         self.session = sess
 
         let task = sess.webSocketTask(with: wsURL)
         self.wsTask = task
 
+        var failure: Error?
         let opened: Bool = await withCheckedContinuation { cont in
             var resumed = false
             let lock = NSLock()
@@ -252,6 +267,12 @@ final class PocketDeskClient: ObservableObject {
 
             del.onOpen = {
                 finish(true)
+            }
+            del.onFail = { error in
+                lock.lock()
+                failure = error
+                lock.unlock()
+                finish(false)
             }
             del.onClose = { [weak self] code, reason in
                 finish(false)
@@ -272,7 +293,8 @@ final class PocketDeskClient: ObservableObject {
             disconnectSocketOnly()
             if pendingPairPin != nil {
                 isConnecting = false
-                errorText = "Could not reach \(baseURL). Check Wi-Fi, Tailscale, or Tunnel."
+                let detail = failure.map { " (\($0.localizedDescription))" } ?? " (timed out)"
+                errorText = "Could not reach \(baseURL)\(detail). Check that Tailscale is connected on this phone, or try Wi-Fi / Tunnel."
             }
             return false
         }

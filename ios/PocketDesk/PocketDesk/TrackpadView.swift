@@ -37,6 +37,14 @@ struct TrackpadSurfaceView: UIViewRepresentable {
         dblTap.numberOfTapsRequired = 2
         tap1.require(toFail: dblTap)
 
+        // Press-and-hold, then drag: holds the left button down to drag windows / select text.
+        let hold = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleHoldDrag(_:)))
+        hold.minimumPressDuration = 0.35
+        hold.numberOfTouchesRequired = 1
+        hold.allowableMovement = 10
+        pan1.require(toFail: hold)
+        view.addGestureRecognizer(hold)
+
         view.addGestureRecognizer(pan1)
         view.addGestureRecognizer(pan2)
         view.addGestureRecognizer(tap1)
@@ -44,7 +52,7 @@ struct TrackpadSurfaceView: UIViewRepresentable {
         view.addGestureRecognizer(dblTap)
 
         let label = UILabel()
-        label.text = "Drag to move · Tap click · Two-finger scroll / right-click"
+        label.text = "Drag to move · Tap click · Hold then drag to drag · Two-finger scroll / right-click"
         label.font = .systemFont(ofSize: 12)
         label.textColor = UIColor.white.withAlphaComponent(0.35)
         label.textAlignment = .center
@@ -69,6 +77,9 @@ struct TrackpadSurfaceView: UIViewRepresentable {
         var parent: TrackpadSurfaceView
         private var lastPan1: CGPoint = .zero
         private var lastPan2: CGPoint = .zero
+        private var lastHold: CGPoint = .zero
+        private var isDragging = false
+        private let haptic = UIImpactFeedbackGenerator(style: .medium)
 
         init(parent: TrackpadSurfaceView) {
             self.parent = parent
@@ -88,6 +99,32 @@ struct TrackpadSurfaceView: UIViewRepresentable {
             let mult = parent.sensitivity * accel
             if dx != 0 || dy != 0 {
                 parent.onMove(dx * mult, dy * mult)
+            }
+        }
+
+        @objc func handleHoldDrag(_ g: UILongPressGestureRecognizer) {
+            let pt = g.location(in: g.view)
+            switch g.state {
+            case .began:
+                lastHold = pt
+                isDragging = true
+                haptic.impactOccurred()
+                parent.onClick("left", "down")
+            case .changed:
+                guard isDragging else { return }
+                let dx = Double(pt.x - lastHold.x)
+                let dy = Double(pt.y - lastHold.y)
+                lastHold = pt
+                if dx != 0 || dy != 0 {
+                    parent.onMove(dx * parent.sensitivity, dy * parent.sensitivity)
+                }
+            case .ended, .cancelled, .failed:
+                if isDragging {
+                    isDragging = false
+                    parent.onClick("left", "up")
+                }
+            default:
+                break
             }
         }
 

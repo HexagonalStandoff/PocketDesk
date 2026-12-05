@@ -22,6 +22,24 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<!-- PocketDesk hosts use a self-signed cert that the app pins by SHA-256 fingerprint.
+		     ATS skips raw IPs (LAN, 100.x Tailscale IPs) but blocks that cert on named hosts,
+		     which broke pairing via Tailscale MagicDNS (*.ts.net) links. -->
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>ts.net</key>
+			<dict>
+				<key>NSIncludesSubdomains</key>
+				<true/>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+		</dict>
+	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>PocketDesk uses the camera to scan your computer's pairing QR code.</string>
 	<key>NSLocalNetworkUsageDescription</key>
