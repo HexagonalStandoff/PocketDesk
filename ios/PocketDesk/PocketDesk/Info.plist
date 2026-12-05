@@ -26,8 +26,10 @@
 	<dict>
 		<!-- PocketDesk hosts use a self-signed cert that the app pins by SHA-256 fingerprint.
 		     ATS skips raw IPs (LAN, 100.x Tailscale IPs) but blocks that cert on named hosts,
-		     which broke pairing via Tailscale MagicDNS (*.ts.net) links. -->
-		<key>NSAllowsLocalNetworking</key>
+		     which broke pairing via Tailscale MagicDNS (*.ts.net) links. Trust is enforced by the
+		     fingerprint pin in PocketDeskClient instead. Note: do not add NSAllowsLocalNetworking
+		     here; on iOS 10+ its presence makes iOS ignore NSAllowsArbitraryLoads. -->
+		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 		<key>NSExceptionDomains</key>
 		<dict>

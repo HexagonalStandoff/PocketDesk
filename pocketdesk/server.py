@@ -171,18 +171,20 @@ class PocketDeskServer:
                 break
 
         # 2. Tailscale Private Mesh VPN (works anywhere in the world)
+        # The raw 100.x IP goes first: it is what the Tailscale QR encodes, and it needs no
+        # MagicDNS lookup and is exempt from iOS App Transport Security host checks.
         if self.tailscale.running:
-            if self.tailscale.dns_name:
-                _add(
-                    "tailscale",
-                    "Tailscale MagicDNS (Anywhere)",
-                    f"https://{self.tailscale.dns_name}:{self.config.remote_port}",
-                )
             if self.tailscale.ipv4:
                 _add(
                     "tailscale",
                     f"Tailscale IP ({self.tailscale.ipv4})",
                     f"https://{self.tailscale.ipv4}:{self.config.remote_port}",
+                )
+            if self.tailscale.dns_name:
+                _add(
+                    "tailscale",
+                    "Tailscale MagicDNS (Anywhere)",
+                    f"https://{self.tailscale.dns_name}:{self.config.remote_port}",
                 )
 
         # 3. Configured static public URL or active Cloudflare Tunnel
