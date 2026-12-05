@@ -15,8 +15,31 @@ targets:
     platform: iOS
     sources:
       - PocketDesk
+    # XcodeGen REGENERATES PocketDesk/Info.plist from these properties on every
+    # `xcodegen generate` (including CI), so custom keys must live here, not only
+    # in the .plist file, or they are silently dropped from the built app.
     info:
       path: PocketDesk/Info.plist
+      properties:
+        CFBundleDisplayName: PocketDesk
+        LSRequiresIPhoneOS: true
+        NSCameraUsageDescription: PocketDesk uses the camera to scan your computer's pairing QR code.
+        NSLocalNetworkUsageDescription: PocketDesk connects to your paired computer over your local Wi-Fi network.
+        # The host's self-signed cert is pinned by SHA-256 fingerprint in PocketDeskClient.
+        # Do not add NSAllowsLocalNetworking: on iOS 10+ it makes iOS ignore NSAllowsArbitraryLoads.
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+          NSExceptionDomains:
+            ts.net:
+              NSIncludesSubdomains: true
+              NSExceptionAllowsInsecureHTTPLoads: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
     settings:
       base:
         INFOPLIST_FILE: PocketDesk/Info.plist
